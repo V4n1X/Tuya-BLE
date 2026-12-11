@@ -141,6 +141,25 @@ mapping: dict[str, TuyaBLECategoryLockMapping] = {
                     ),
                 ),
             ],
+            "3xxq8we8":  # Metzler DS-Z1 mailbox lock - TuyaOS FD50 (classic login)
+            [
+                TuyaBLELockMapping(
+                    # Integration-side trigger; on the wire the unlock is a
+                    # DP71 V4 write built from ble_unlock_check.
+                    dp_id_unlock=6,
+                    dp_id_lock=46,
+                    # Physical DP47 is mirrored to synthetic DP118 by the
+                    # strict FD50 V4 parser. Verified: DP47 True after unlock,
+                    # False after the auto-lock (DP36 seconds later).
+                    dp_id=118,
+                    dp_id_nop=52,
+                    keep_connect=False,
+                    keep_connect_timer=60,
+                    description=LockEntityDescription(
+                        key="manual_lock"
+                    ),
+                ),
+            ],
             "ikphogdj":  # HL Knob-2, TuyaOS FD50 transport
             [
                 TuyaBLELockMapping(
@@ -450,7 +469,7 @@ class TuyaBLELock(TuyaBLEEntity, LockEntity):
             self._hass.create_task(self._after_command())
             return
 
-        if self._device.product_id in ("hc7n0urm", "y2yaegze", "2ufqcqqi") and self._target_state == LockState.UNLOCKED:
+        if self._device.product_id in ("hc7n0urm", "y2yaegze", "2ufqcqqi", "3xxq8we8") and self._target_state == LockState.UNLOCKED:
             await datapoint.set_value(True)
             self._current_state = LockState.UNLOCKED
             self._commanded = False
@@ -465,7 +484,7 @@ class TuyaBLELock(TuyaBLEEntity, LockEntity):
             self._hass.async_create_task(self._recheck_state_after_autolock())
             return
 
-        if self._device.product_id in ("hc7n0urm", "y2yaegze", "2ufqcqqi") and self._target_state == LockState.LOCKED:
+        if self._device.product_id in ("hc7n0urm", "y2yaegze", "2ufqcqqi", "3xxq8we8") and self._target_state == LockState.LOCKED:
             await datapoint.set_value(True)
             self._current_state = LockState.LOCKED
             self._commanded = False
@@ -548,7 +567,7 @@ class TuyaBLELock(TuyaBLEEntity, LockEntity):
     @property
     def available(self) -> bool:
         """Return if entity is available."""
-        if self._device.product_id in ("hc7n0urm", "y2yaegze", "nglqaett", "qymgyczo", "2ufqcqqi"):
+        if self._device.product_id in ("hc7n0urm", "y2yaegze", "nglqaett", "qymgyczo", "2ufqcqqi", "3xxq8we8"):
             # Battery locks sleep and may not keep an active BLE connection between
             # commands. Allow Home Assistant to call unlock; the command path will
             # establish a connection on demand.
@@ -576,7 +595,7 @@ async def async_setup_entry(
     raykube_keep_connected = bool(entry.options.get(CONF_KEEP_CONNECTED, False))
     for mapping in mappings:
         runtime_mapping = mapping
-        if data.device.product_id in ("hc7n0urm", "y2yaegze", "2ufqcqqi"):
+        if data.device.product_id in ("hc7n0urm", "y2yaegze", "2ufqcqqi", "3xxq8we8"):
             runtime_mapping = replace(
                 mapping,
                 keep_connect=raykube_keep_connected,

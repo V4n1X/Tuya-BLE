@@ -271,6 +271,10 @@ devices_database: dict[str, TuyaBLECategoryInfo] = {
             TuyaBLEProductInfo(
                 name="K5 Smart Key Box",
             ),
+            "3xxq8we8":  # Metzler DS-Z1 fingerprint/NFC mailbox lock (FD50)
+            TuyaBLEProductInfo(
+                name="DS-Z1 Smart Lock",
+            ),
         },
     ),
     "szjqr": TuyaBLECategoryInfo(

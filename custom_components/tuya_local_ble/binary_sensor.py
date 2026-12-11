@@ -61,7 +61,38 @@ def fault_bitmap_getter(sensor: TuyaBLEBinarySensor) -> None:
         sensor._attr_is_on = False
 
 
+def closed_opened_getter(sensor: TuyaBLEBinarySensor) -> None:
+    """DP closed_opened enum: 0 = unknown, 1 = open, 2 = closed."""
+    datapoint = sensor._device.datapoints[sensor._mapping.dp_id]
+    if datapoint is None or datapoint.value not in (1, 2):
+        sensor._attr_is_on = None
+    else:
+        sensor._attr_is_on = datapoint.value == 1
+
+
 mapping: dict[str, TuyaBLECategoryBinarySensorMapping] = {
+    "jtmspro": TuyaBLECategoryBinarySensorMapping(
+        products={
+            "3xxq8we8": [  # Metzler DS-Z1 mailbox lock
+                TuyaBLEBinarySensorMapping(
+                    dp_id=40,
+                    description=BinarySensorEntityDescription(
+                        key="door",
+                        device_class=BinarySensorDeviceClass.DOOR,
+                    ),
+                    getter=closed_opened_getter,
+                ),
+                TuyaBLEBinarySensorMapping(
+                    # DP22 hijack: duress unlock alarm.
+                    dp_id=22,
+                    description=BinarySensorEntityDescription(
+                        key="hijack",
+                        device_class=BinarySensorDeviceClass.SAFETY,
+                    ),
+                ),
+            ],
+        },
+    ),
     "wk": TuyaBLECategoryBinarySensorMapping(
         products={
             "drlajpqc": [  # Thermostatic Radiator Valve

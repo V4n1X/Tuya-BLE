@@ -183,6 +183,16 @@ mapping: dict[str, TuyaBLECategorySwitchMapping] = {
                     ),
                 ),
             ],
+            "3xxq8we8": [  # Metzler DS-Z1 mailbox lock
+                TuyaBLESwitchMapping(
+                    dp_id=33,
+                    description=SwitchEntityDescription(
+                        key="automatic_lock",
+                        icon="mdi:lock-clock",
+                        entity_category=EntityCategory.CONFIG,
+                    ),
+                ),
+            ],
             "nglqaett": [  # HTMCKM5 B5
                 TuyaBLESwitchMapping(
                     dp_id=33,

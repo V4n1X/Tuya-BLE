@@ -194,6 +194,12 @@
       },
       "fault": {
         "name": "Fault"
+      },
+      "door": {
+        "name": "Door"
+      },
+      "hijack": {
+        "name": "Duress alarm"
       }
     },
     "sensor": {
@@ -214,8 +220,10 @@
         "name": "Battery state",
         "state": {
           "high": "High",
+          "medium": "Medium",
           "low": "[%key:component::binary_sensor::entity_component::battery::state::on%]",
-          "normal": "[%key:component::binary_sensor::entity_component::battery::state::off%]"
+          "normal": "[%key:component::binary_sensor::entity_component::battery::state::off%]",
+          "poweroff": "Power off"
         }
       },
       "carbon_dioxide": {
@@ -233,6 +241,9 @@
       },
       "last_fingerprint_unlock_slot": {
         "name": "Last Fingerprint Slot"
+      },
+      "last_card_unlock_slot": {
+        "name": "Last Card Slot"
       },
       "moisture": {
         "name": "[%key:component::sensor::entity_component::moisture::name%]"
@@ -253,7 +264,15 @@
           "name": "Auto-lock time"
       },
       "alarm_lock": {
-          "name": "Alarm"
+          "name": "Alarm",
+          "state": {
+            "wrong_finger": "Wrong fingerprint",
+            "wrong_password": "Wrong password",
+            "low_battery": "Low battery",
+            "power_off": "Power off",
+            "wrong_secret": "Wrong secret",
+            "wrong_card": "Wrong card"
+          }
       },
       "wrong_finger": {
           "name": "Wrong Fingerprint"

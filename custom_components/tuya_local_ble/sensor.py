@@ -356,6 +356,72 @@ mapping: dict[str, TuyaBLECategorySensorMapping] = {
                     ),
                 ),
             ],
+            "3xxq8we8":  # Metzler DS-Z1 mailbox lock, TuyaOS FD50
+            [
+                TuyaBLEBatteryMapping(
+                    # DP8 residual_electricity, 0-100 %. Part of the status
+                    # burst the lock sends right after login.
+                    dp_id=8,
+                ),
+                TuyaBLESensorMapping(
+                    # DP9 battery_state enum, order from the product schema.
+                    dp_id=9,
+                    description=SensorEntityDescription(
+                        key="battery_state",
+                        icon="mdi:battery",
+                        device_class=SensorDeviceClass.ENUM,
+                        entity_category=EntityCategory.DIAGNOSTIC,
+                        options=[
+                            BATTERY_STATE_HIGH,
+                            "medium",
+                            BATTERY_STATE_LOW,
+                            "poweroff",
+                        ],
+                    ),
+                    icons=[
+                        "mdi:battery-check",
+                        "mdi:battery-50",
+                        "mdi:battery-alert",
+                        "mdi:battery-off",
+                    ],
+                ),
+                TuyaBLESensorMapping(
+                    # DP21 alarm_lock enum, order from the product schema.
+                    dp_id=21,
+                    description=SensorEntityDescription(
+                        key="alarm_lock",
+                        icon="mdi:alarm-light-outline",
+                        device_class=SensorDeviceClass.ENUM,
+                        options=[
+                            "wrong_finger",
+                            "wrong_password",
+                            "low_battery",
+                            "power_off",
+                            "wrong_secret",
+                            "wrong_card",
+                        ],
+                    ),
+                ),
+                TuyaBLESensorMapping(
+                    # DP12 unlock_fingerprint: member slot of the last
+                    # fingerprint unlock.
+                    dp_id=12,
+                    description=SensorEntityDescription(
+                        key="last_fingerprint_unlock_slot",
+                        icon="mdi:fingerprint",
+                        entity_category=EntityCategory.DIAGNOSTIC,
+                    ),
+                ),
+                TuyaBLESensorMapping(
+                    # DP15 unlock_card: member slot of the last NFC card unlock.
+                    dp_id=15,
+                    description=SensorEntityDescription(
+                        key="last_card_unlock_slot",
+                        icon="mdi:card-account-details-outline",
+                        entity_category=EntityCategory.DIAGNOSTIC,
+                    ),
+                ),
+            ],
         }
     ),
     "szjqr": TuyaBLECategorySensorMapping(

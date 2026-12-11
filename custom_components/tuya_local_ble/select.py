@@ -208,6 +208,21 @@ mapping: dict[str, TuyaBLECategorySelectMapping] = {
                     ),
                 ),
             ],
+            "3xxq8we8":  # Metzler DS-Z1 mailbox lock, TuyaOS FD50
+            [
+                TuyaBLESelectMapping(
+                    # DP31 beep_volume, schema range: mute, normal.
+                    dp_id=31,
+                    description=SelectEntityDescription(
+                        key="beep_volume",
+                        options=[
+                            "mute",
+                            "normal",
+                        ],
+                        entity_category=EntityCategory.CONFIG,
+                    ),
+                ),
+            ],
             "2ufqcqqi":  # K5 Smart Key Box, TuyaOS FD50
             [
                 TuyaBLESelectMapping(

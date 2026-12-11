@@ -144,10 +144,15 @@
       <td>Allows lock/unlock control and status monitoring.</td>
     </tr>
     <tr>
-      <td rowspan="2">Smart Locks<br>(jtmspro)</td>
+      <td rowspan="3">Smart Locks<br>(jtmspro)</td>
       <td>Raykube A1 Ultra / A1 Pro Max / CTL20H SmartLock / HL Knob-2 / MYPIN HS0358 / j3n6jw2y Smart Lock / EC-LOCK (BAFUWEIY) / Evanshow Smart Lock / K5 Smart Key Box</td>
       <td>'rlyxv7pe', 'hc7n0urm', 'y2yaegze', 'ikphogdj', 'c6hfl8bt', 'j3n6jw2y', 'vsf3sqif', 'n1qxwwic', 'qymgyczo', '2ufqcqqi'</td>
       <td>Allows lock/unlock control and status monitoring.</td>
+    </tr>
+    <tr>
+      <td>Metzler DS-Z1 (mailbox lock)</td>
+      <td>'3xxq8we8'</td>
+      <td>Remote unlock (DP71), lock state, door contact, battery, alarms, auto-lock and volume. Needs `ble_unlock_check`; see <a href="docs/metzler-ds-z1-3xxq8we8.md">docs/metzler-ds-z1-3xxq8we8.md</a>.</td>
     </tr>
     <tr>
       <td>HTMCKM5 B5</td>

@@ -214,11 +214,19 @@ global_connect_lock = asyncio.Lock()
 # woken. Connecting to them on a blind retry loop almost never lines up with
 # the short window in which they accept a connection, so for these products
 # each connect attempt waits for a fresh advertisement first.
-ADVERTISEMENT_GATED_PRODUCTS = ("j3n6jw2y", "qymgyczo", "2ufqcqqi")
+# Metzler DS-Z1 mailbox lock (jtmspro, TuyaOS FD50, protocol 4.7, classic
+# login). Remote unlock is the DP71 V4 write built from ble_unlock_check;
+# settings use typed V4 writes (see _send_datapoints_v3).
+DS_Z1_PRODUCTS = ("3xxq8we8",)
+# beep_volume (enum), automatic_lock (bool), auto_lock_time (value),
+# manual_lock (bool).
+DS_Z1_V4_WRITABLE_DPS = (31, 33, 36, 46)
+ADVERTISEMENT_GATED_PRODUCTS = ("j3n6jw2y", "qymgyczo", "2ufqcqqi", *DS_Z1_PRODUCTS)
 # Gated locks that do not hang up an idle link themselves. They accept a
 # single BLE connection, so holding it locks out the phone app: release
-# it shortly after each status read or command.
-RELEASE_IDLE_LINK_PRODUCTS = ("qymgyczo",)
+# it shortly after each status read or command. The DS-Z1 runs on batteries,
+# so it gets the same treatment to keep the radio idle between uses.
+RELEASE_IDLE_LINK_PRODUCTS = ("qymgyczo", *DS_Z1_PRODUCTS)
 RELEASE_IDLE_LINK_SECONDS = 15
 # An advertisement younger than this is treated as "device awake right now".
 ADVERTISEMENT_FRESH_SECONDS = 5.0
@@ -253,6 +261,9 @@ class TuyaBLEDevice:
         self._callbacks: list[Callable[[list[TuyaBLEDataPoint]], None]] = []
         self._disconnected_callbacks: list[Callable[[], None]] = []
         self._current_seq_num = 1
+        # dpsSn of V4 datapoint writes (FUN_SENDER_DPS_V4), per connection.
+        # Only used by DS_Z1_PRODUCTS; other FD50 locks keep a fixed 1.
+        self._v4_dps_sn = 0
         self._seq_num_lock = asyncio.Lock()
 
         self._characteristic_notify = CHARACTERISTIC_NOTIFY
@@ -659,6 +670,7 @@ class TuyaBLEDevice:
         self._clean_input()
         async with self._seq_num_lock:
             self._current_seq_num = 1
+            self._v4_dps_sn = 0
         if client is not None:
             try:
                 await asyncio.wait_for(client.disconnect(), 10)
@@ -698,6 +710,7 @@ class TuyaBLEDevice:
                 await client.disconnect()
         async with self._seq_num_lock:
             self._current_seq_num = 1
+            self._v4_dps_sn = 0
 
     def _select_characteristics(self, client: BleakClientWithServiceCache) -> None:
         """Select the GATT channel actually exposed by the device."""
@@ -901,6 +914,7 @@ class TuyaBLEDevice:
         _LOGGER.debug("%s: Reconnect, ensuring connection", self.address)
         async with self._seq_num_lock:
             self._current_seq_num = 1
+            self._v4_dps_sn = 0
         try:
             if self._expected_disconnect:
                 return
@@ -1446,7 +1460,7 @@ class TuyaBLEDevice:
         DP47 lock-state pushes. Frames it cannot consume exactly fall back to
         the heuristic `_parse_raykube_datapoints_v4`.
         """
-        if self.product_id in ("hc7n0urm", "y2yaegze", "nglqaett", "qymgyczo", "2ufqcqqi"):
+        if self.product_id in ("hc7n0urm", "y2yaegze", "nglqaett", "qymgyczo", "2ufqcqqi", *DS_Z1_PRODUCTS):
             if not self._parse_fd50_v4_report(data):
                 self._parse_raykube_datapoints_v4(data)
             return
@@ -2082,6 +2096,29 @@ class TuyaBLEDevice:
             data += pack(">BBB", dp.id, int(dp.type.value), len(value))
             data += value
 
+        if self.product_id in DS_Z1_PRODUCTS:
+            for dp_id in datapoint_ids:
+                if dp_id == 6:
+                    # Integration-side unlock trigger -> DP71 raw write built
+                    # from ble_unlock_check (verified on the device).
+                    payload = self._build_raykube_unlock_v4_data()[5:]
+                elif dp_id in DS_Z1_V4_WRITABLE_DPS:
+                    payload = self._build_v4_typed_dp(dp_id)
+                else:
+                    _LOGGER.debug(
+                        "%s: Skipping unsupported DS-Z1 datapoint write: %s",
+                        self.address,
+                        dp_id,
+                    )
+                    continue
+                self._v4_dps_sn = (self._v4_dps_sn % 0xFFFFFFFF) + 1
+                await self._send_packet(
+                    TuyaBLECode.FUN_SENDER_DPS_V4,
+                    b"\x00" + self._v4_dps_sn.to_bytes(4, "big") + payload,
+                    True,
+                )
+            return
+
         if self.product_id in ("hc7n0urm", "y2yaegze", "nglqaett", "qymgyczo", "2ufqcqqi"):
             if 6 in datapoint_ids:
                 # Raykube A1 Ultra / TuyaOS FD50 remote unlock command captured
@@ -2217,6 +2254,17 @@ class TuyaBLEDevice:
         member_id = check[0:2]
         return b"\x00\x00\x00\x00\x01\x47\x00\x00\x13" + prefix + member_id + check_code + b"\x01" + check_key + b"\x00\x01"
 
+    def _build_v4_typed_dp(self, dp_id: int) -> bytes:
+        """Build one V4 datapoint entry with its real Tuya type byte:
+            <dp_id> <dp_type> <len:2> <value:len>
+        The caller prepends the 5-byte V4 header (00 <dpsSn:4>).
+        """
+        dp = self._datapoints[dp_id]
+        if dp is None:
+            raise TuyaBLEDataLengthError()
+        value = dp._get_value()
+        return bytes([dp_id, dp.type.value]) + len(value).to_bytes(2, "big") + value
+
     def _build_raykube_v4_enum_data(self, dp_id: int) -> bytes:
         """Build a Raykube/TuyaOS FD50 one-byte V4 enum write."""
         dp = self._datapoints[dp_id]
@@ -2311,6 +2359,7 @@ class TuyaBLEDevice:
                 sent_at = time.monotonic()
                 await self._send_datapoints_v3(datapoint_ids)
                 if await self._wait_for_dp_after(sent_at, ON_DEMAND_REPLY_SECONDS):
+                    self.release_idle_link_soon()
                     return
                 _LOGGER.warning(
                     "%s: No reply to datapoint write %s (attempt %s); "
