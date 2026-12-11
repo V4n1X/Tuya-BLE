@@ -200,9 +200,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Background task: Home Assistant does not wait for these during
         # startup. A plain hass.async_create_task here held up HA startup for
         # minutes whenever the lock was out of reach.
-        gated_update_task = entry.async_create_background_task(
-            hass, _async_gated_update(), f"{DOMAIN}_status_{address}"
-        )
+        # Registering the advertisement callback above replays the last known
+        # advertisement right away, which may already have started this task.
+        # Starting a second one would orphan the first: unload could not cancel
+        # it and would block on its connection lock.
+        if gated_update_task is None or gated_update_task.done():
+            gated_update_task = entry.async_create_background_task(
+                hass, _async_gated_update(), f"{DOMAIN}_status_{address}"
+            )
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = TuyaBLEData(
         entry.title,
